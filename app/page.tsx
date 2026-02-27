@@ -20,7 +20,7 @@ import {
   HiOutlineChatBubbleLeftRight,
   HiOutlineUserGroup,
   HiOutlineSquares2X2,
-  HiOutlineVideoCam,
+  HiOutlineVideoCamera,
   HiOutlinePaperAirplane,
   HiOutlinePlusCircle,
   HiOutlineUsers,
@@ -255,7 +255,7 @@ function Sidebar({
     { id: 'messages', label: 'Messages', icon: <HiOutlineChatBubbleLeftRight className="w-5 h-5" /> },
     { id: 'channels', label: 'Channels & Teams', icon: <HiOutlineHashtag className="w-5 h-5" /> },
     { id: 'users', label: 'Users & Members', icon: <HiOutlineUsers className="w-5 h-5" /> },
-    { id: 'meetings', label: 'Meetings', icon: <HiOutlineVideoCam className="w-5 h-5" /> },
+    { id: 'meetings', label: 'Meetings', icon: <HiOutlineVideoCamera className="w-5 h-5" /> },
   ]
 
   return (
@@ -510,7 +510,7 @@ function AgentDataDisplay({ data }: { data: any }) {
       <div className="mt-3 bg-secondary/30 rounded-lg px-3 py-2 space-y-1">
         {data.subject && (
           <div className="flex items-center gap-2">
-            <HiOutlineVideoCam className="w-4 h-4 text-primary" />
+            <HiOutlineVideoCamera className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium">{data.subject}</span>
           </div>
         )}
@@ -765,7 +765,7 @@ function DashboardPanel({
     { label: 'Teams', value: displayStats?.totalTeams ?? '--', icon: <HiOutlineBuildingOffice className="w-5 h-5" />, color: 'text-primary' },
     { label: 'Channels', value: displayStats?.totalChannels ?? '--', icon: <HiOutlineHashtag className="w-5 h-5" />, color: 'text-accent' },
     { label: 'Members', value: displayStats?.totalMembers ?? '--', icon: <HiOutlineUserGroup className="w-5 h-5" />, color: 'text-[hsl(280,60%,55%)]' },
-    { label: 'Meetings', value: displayStats?.activeMeetings ?? '--', icon: <HiOutlineVideoCam className="w-5 h-5" />, color: 'text-[hsl(45,90%,50%)]' },
+    { label: 'Meetings', value: displayStats?.activeMeetings ?? '--', icon: <HiOutlineVideoCamera className="w-5 h-5" />, color: 'text-[hsl(45,90%,50%)]' },
   ]
 
   const quickActions = [
@@ -827,7 +827,7 @@ function DashboardPanel({
                   <div className="mt-0.5">
                     {item.type === 'message' && <HiOutlineChatBubbleLeftRight className="w-4 h-4 text-primary" />}
                     {item.type === 'channel' && <HiOutlineHashtag className="w-4 h-4 text-accent" />}
-                    {item.type === 'meeting' && <HiOutlineVideoCam className="w-4 h-4 text-[hsl(45,90%,50%)]" />}
+                    {item.type === 'meeting' && <HiOutlineVideoCamera className="w-4 h-4 text-[hsl(45,90%,50%)]" />}
                     {item.type === 'user' && <HiOutlineUserGroup className="w-4 h-4 text-[hsl(280,60%,55%)]" />}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -1441,7 +1441,7 @@ function MeetingsView({
     <div className="h-full flex flex-col p-4">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-          <HiOutlineVideoCam className="w-4 h-4 text-primary" />
+          <HiOutlineVideoCamera className="w-4 h-4 text-primary" />
           Meetings
         </h3>
         <Button size="sm" variant="outline" className="border-border/40 text-xs" onClick={() => onSendMessage('List all my upcoming meetings')} disabled={loading}>
@@ -1522,7 +1522,7 @@ function MeetingsView({
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-lg bg-[hsl(45,90%,50%)]/15 flex items-center justify-center">
-                      <HiOutlineVideoCam className="w-5 h-5 text-[hsl(45,90%,50%)]" />
+                      <HiOutlineVideoCamera className="w-5 h-5 text-[hsl(45,90%,50%)]" />
                     </div>
                     <div>
                       <h4 className="text-sm font-semibold text-foreground">{meeting?.subject ?? 'Untitled Meeting'}</h4>
@@ -1553,7 +1553,7 @@ function MeetingsView({
           </div>
         ) : (
           <div className="text-center py-12">
-            <HiOutlineVideoCam className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+            <HiOutlineVideoCamera className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
             <p className="text-sm text-muted-foreground">No meetings found</p>
             <p className="text-xs text-muted-foreground mt-1">Schedule a meeting or enable Sample Data</p>
           </div>
@@ -1593,7 +1593,7 @@ function MobileNav({
     { id: 'messages', icon: <HiOutlineChatBubbleLeftRight className="w-5 h-5" />, label: 'Msgs' },
     { id: 'channels', icon: <HiOutlineHashtag className="w-5 h-5" />, label: 'Teams' },
     { id: 'users', icon: <HiOutlineUsers className="w-5 h-5" />, label: 'Users' },
-    { id: 'meetings', icon: <HiOutlineVideoCam className="w-5 h-5" />, label: 'Meet' },
+    { id: 'meetings', icon: <HiOutlineVideoCamera className="w-5 h-5" />, label: 'Meet' },
   ]
 
   return (
