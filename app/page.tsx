@@ -238,6 +238,126 @@ function getTimeString(): string {
   return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
+// Deep parse: recursively parse any stringified JSON within an object
+function deepParseJSON(value: any, depth = 0): any {
+  if (depth > 5) return value
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        return deepParseJSON(parsed, depth + 1)
+      } catch {
+        return value
+      }
+    }
+    return value
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => deepParseJSON(item, depth + 1))
+  }
+  if (value && typeof value === 'object') {
+    const result: Record<string, any> = {}
+    for (const [k, v] of Object.entries(value)) {
+      result[k] = deepParseJSON(v, depth + 1)
+    }
+    return result
+  }
+  return value
+}
+
+// Extract arrays from deeply nested data objects
+function findArraysInData(data: any): { users: any[]; members: any[]; teams: any[]; channels: any[]; meetings: any[]; generic: any[] } {
+  const result = { users: [] as any[], members: [] as any[], teams: [] as any[], channels: [] as any[], meetings: [] as any[], generic: [] as any[] }
+  if (!data || typeof data !== 'object') return result
+
+  // If data itself is an array, try to categorize items
+  if (Array.isArray(data)) {
+    const firstItem = data[0]
+    if (firstItem) {
+      if (firstItem.displayName || firstItem.email || firstItem.userPrincipalName || firstItem.mail) {
+        result.users = data
+      } else if (firstItem.name && (firstItem.visibility || firstItem.isArchived !== undefined)) {
+        result.teams = data
+      } else if (firstItem.displayName && firstItem.membershipType) {
+        result.channels = data
+      } else if (firstItem.subject || firstItem.meetingId || firstItem.joinUrl) {
+        result.meetings = data
+      } else {
+        result.generic = data
+      }
+    }
+    return result
+  }
+
+  // Check all common key patterns
+  const userKeys = ['users', 'value', 'members', 'people', 'results', 'data']
+  const teamKeys = ['teams', 'value', 'results', 'data']
+  const channelKeys = ['channels', 'value', 'results', 'data']
+  const meetingKeys = ['meetings', 'value', 'results', 'data']
+
+  for (const [key, val] of Object.entries(data)) {
+    if (!Array.isArray(val) || val.length === 0) continue
+    const first = val[0]
+    if (!first || typeof first !== 'object') continue
+
+    // Categorize based on item shape
+    if (first.displayName || first.email || first.userPrincipalName || first.mail || first.givenName) {
+      result.users = [...result.users, ...val]
+    } else if (first.name && (first.visibility || first.isArchived !== undefined || first.webUrl)) {
+      result.teams = [...result.teams, ...val]
+    } else if ((first.displayName || first.name) && (first.membershipType || first.channelType)) {
+      result.channels = [...result.channels, ...val]
+    } else if (first.subject || first.meetingId || first.joinUrl || first.join_url) {
+      result.meetings = [...result.meetings, ...val]
+    } else if (key === 'users' || key === 'members' || key === 'people') {
+      result.users = [...result.users, ...val]
+    } else if (key === 'teams') {
+      result.teams = [...result.teams, ...val]
+    } else if (key === 'channels') {
+      result.channels = [...result.channels, ...val]
+    } else if (key === 'meetings') {
+      result.meetings = [...result.meetings, ...val]
+    } else {
+      result.generic = [...result.generic, ...val]
+    }
+  }
+
+  return result
+}
+
+// Normalize a user object from various API shapes
+function normalizeUser(u: any): { displayName: string; email: string; role: string; department: string; id: string } {
+  return {
+    displayName: u?.displayName ?? u?.display_name ?? u?.name ?? u?.givenName ?? 'Unknown',
+    email: u?.email ?? u?.mail ?? u?.userPrincipalName ?? u?.emailAddress ?? '',
+    role: u?.role ?? (Array.isArray(u?.roles) && u.roles.length > 0 ? u.roles[0] : u?.jobTitle ?? 'Member'),
+    department: u?.department ?? u?.officeLocation ?? '',
+    id: u?.id ?? u?.userId ?? '',
+  }
+}
+
+// Normalize a team object
+function normalizeTeam(t: any): { name: string; id: string; visibility: string; description: string } {
+  return {
+    name: t?.displayName ?? t?.name ?? 'Unknown',
+    id: t?.id ?? t?.teamId ?? '',
+    visibility: t?.visibility ?? (t?.isArchived ? 'archived' : 'active'),
+    description: t?.description ?? '',
+  }
+}
+
+// Normalize a channel object
+function normalizeChannel(c: any): { name: string; id: string; type: string; description: string; team: string } {
+  return {
+    name: c?.displayName ?? c?.name ?? 'Unknown',
+    id: c?.id ?? c?.channelId ?? '',
+    type: c?.membershipType ?? c?.channelType ?? c?.type ?? 'standard',
+    description: c?.description ?? '',
+    team: c?.team ?? c?.teamName ?? '',
+  }
+}
+
 // ==================== SIDEBAR COMPONENT ====================
 function Sidebar({
   currentView,
@@ -446,55 +566,43 @@ function ChatInterface({
 function AgentDataDisplay({ data }: { data: any }) {
   if (!data || typeof data !== 'object') return null
 
-  // Teams list
-  if (Array.isArray(data?.teams)) {
-    return (
-      <div className="mt-3 space-y-1.5">
-        {data.teams.map((team: any, i: number) => (
-          <div key={team?.id ?? i} className="flex items-center justify-between bg-secondary/30 rounded-lg px-3 py-2">
+  const extracted = findArraysInData(data)
+  const sections: React.ReactNode[] = []
+
+  // Users / Members
+  if (extracted.users.length > 0) {
+    const normalized = extracted.users.map(normalizeUser)
+    sections.push(
+      <div key="users" className="mt-3 space-y-1.5">
+        <div className="text-[10px] text-muted-foreground uppercase mb-1 font-semibold">Users ({normalized.length})</div>
+        {normalized.slice(0, 10).map((u, i) => (
+          <div key={u.id || u.email || i} className="flex items-center justify-between bg-secondary/30 rounded-lg px-3 py-2">
             <div className="flex items-center gap-2">
-              <HiOutlineBuildingOffice className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium">{team?.name ?? 'Unknown'}</span>
+              <div className="w-6 h-6 rounded-full bg-primary/15 flex items-center justify-center text-primary text-[10px] font-bold">
+                {u.displayName.charAt(0)}
+              </div>
+              <div>
+                <span className="text-sm font-medium">{u.displayName}</span>
+                {u.email && <span className="text-[10px] text-muted-foreground ml-2">{u.email}</span>}
+              </div>
             </div>
-            {team?.visibility && (
-              <Badge variant="outline" className="text-[10px]">
-                {team.visibility === 'private' ? (
-                  <HiOutlineLockClosed className="w-3 h-3 mr-1" />
-                ) : (
-                  <HiOutlineGlobeAlt className="w-3 h-3 mr-1" />
-                )}
-                {team.visibility}
-              </Badge>
-            )}
+            {u.role && <Badge variant="outline" className="text-[10px]">{u.role}</Badge>}
           </div>
         ))}
+        {normalized.length > 10 && <p className="text-[10px] text-muted-foreground text-center">...and {normalized.length - 10} more</p>}
       </div>
     )
   }
 
-  // Channels list
-  if (Array.isArray(data?.channels)) {
-    return (
-      <div className="mt-3 space-y-1.5">
-        {data.channels.map((ch: any, i: number) => (
-          <div key={ch?.id ?? i} className="flex items-center gap-2 bg-secondary/30 rounded-lg px-3 py-2">
-            <HiOutlineHashtag className="w-4 h-4 text-primary" />
-            <span className="text-sm">{ch?.name ?? 'Unknown'}</span>
-            {ch?.type && <Badge variant="outline" className="text-[10px]">{ch.type}</Badge>}
-          </div>
-        ))}
-      </div>
-    )
-  }
-
-  // Members list
-  if (Array.isArray(data?.members)) {
-    return (
-      <div className="mt-3 space-y-1.5">
-        {data.members.map((m: any, i: number) => (
+  // Members (if separate from users)
+  if (extracted.members.length > 0) {
+    sections.push(
+      <div key="members" className="mt-3 space-y-1.5">
+        <div className="text-[10px] text-muted-foreground uppercase mb-1 font-semibold">Members ({extracted.members.length})</div>
+        {extracted.members.slice(0, 10).map((m: any, i: number) => (
           <div key={m?.id ?? i} className="flex items-center gap-2 bg-secondary/30 rounded-lg px-3 py-2">
             <HiOutlineUserGroup className="w-4 h-4 text-primary" />
-            <span className="text-sm">{m?.displayName ?? m?.email ?? 'Unknown'}</span>
+            <span className="text-sm">{m?.displayName ?? m?.email ?? m?.name ?? 'Unknown'}</span>
             {m?.roles && Array.isArray(m.roles) && m.roles.map((r: string, j: number) => (
               <Badge key={j} variant="outline" className="text-[10px]">{r}</Badge>
             ))}
@@ -504,31 +612,72 @@ function AgentDataDisplay({ data }: { data: any }) {
     )
   }
 
-  // Meeting data
-  if (data?.meeting_id || data?.join_url || data?.subject) {
-    return (
-      <div className="mt-3 bg-secondary/30 rounded-lg px-3 py-2 space-y-1">
-        {data.subject && (
-          <div className="flex items-center gap-2">
-            <HiOutlineVideoCamera className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium">{data.subject}</span>
+  // Teams
+  if (extracted.teams.length > 0) {
+    const normalized = extracted.teams.map(normalizeTeam)
+    sections.push(
+      <div key="teams" className="mt-3 space-y-1.5">
+        <div className="text-[10px] text-muted-foreground uppercase mb-1 font-semibold">Teams ({normalized.length})</div>
+        {normalized.map((team, i) => (
+          <div key={team.id || i} className="flex items-center justify-between bg-secondary/30 rounded-lg px-3 py-2">
+            <div className="flex items-center gap-2">
+              <HiOutlineBuildingOffice className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium">{team.name}</span>
+            </div>
+            <Badge variant="outline" className="text-[10px]">
+              {team.visibility === 'private' ? <HiOutlineLockClosed className="w-3 h-3 mr-1" /> : <HiOutlineGlobeAlt className="w-3 h-3 mr-1" />}
+              {team.visibility}
+            </Badge>
           </div>
-        )}
-        {data.join_url && (
-          <a
-            href={data.join_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-primary hover:underline block truncate"
-          >
-            Join Meeting Link
-          </a>
-        )}
+        ))}
       </div>
     )
   }
 
-  // Message data
+  // Channels
+  if (extracted.channels.length > 0) {
+    const normalized = extracted.channels.map(normalizeChannel)
+    sections.push(
+      <div key="channels" className="mt-3 space-y-1.5">
+        <div className="text-[10px] text-muted-foreground uppercase mb-1 font-semibold">Channels ({normalized.length})</div>
+        {normalized.map((ch, i) => (
+          <div key={ch.id || i} className="flex items-center gap-2 bg-secondary/30 rounded-lg px-3 py-2">
+            <HiOutlineHashtag className="w-4 h-4 text-primary" />
+            <span className="text-sm">{ch.name}</span>
+            {ch.type && <Badge variant="outline" className="text-[10px]">{ch.type}</Badge>}
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  // Meetings
+  if (extracted.meetings.length > 0) {
+    sections.push(
+      <div key="meetings" className="mt-3 space-y-1.5">
+        {extracted.meetings.map((meeting: any, i: number) => (
+          <div key={meeting?.meeting_id ?? meeting?.meetingId ?? i} className="bg-secondary/30 rounded-lg px-3 py-2 space-y-1">
+            {(meeting?.subject ?? meeting?.topic) && (
+              <div className="flex items-center gap-2">
+                <HiOutlineVideoCamera className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium">{meeting.subject ?? meeting.topic}</span>
+              </div>
+            )}
+            {(meeting?.join_url ?? meeting?.joinUrl ?? meeting?.joinWebUrl) && (
+              <a href={meeting.join_url ?? meeting.joinUrl ?? meeting.joinWebUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline block truncate">
+                Join Meeting Link
+              </a>
+            )}
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  // If we found categorized data, render it
+  if (sections.length > 0) return <>{sections}</>
+
+  // Message-specific data
   if (data?.message_id || data?.channel) {
     return (
       <div className="mt-3 bg-secondary/30 rounded-lg px-3 py-2">
@@ -542,15 +691,28 @@ function AgentDataDisplay({ data }: { data: any }) {
     )
   }
 
-  // Generic data display
+  // Generic key-value display for any remaining data
+  if (extracted.generic.length > 0) {
+    return (
+      <div className="mt-3 space-y-1.5">
+        {extracted.generic.slice(0, 10).map((item: any, i: number) => (
+          <div key={i} className="bg-secondary/30 rounded-lg px-3 py-2">
+            <span className="text-xs text-foreground">{typeof item === 'string' ? item : JSON.stringify(item, null, 1)}</span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  // Fallback: flat key-value display
   const entries = Object.entries(data).filter(([, v]) => v !== null && v !== undefined)
   if (entries.length === 0) return null
   return (
     <div className="mt-3 bg-secondary/30 rounded-lg px-3 py-2 space-y-1">
       {entries.map(([key, value]) => (
-        <div key={key} className="flex items-center gap-2">
-          <span className="text-[10px] text-muted-foreground uppercase">{key.replace(/_/g, ' ')}:</span>
-          <span className="text-xs text-foreground">{typeof value === 'string' ? value : JSON.stringify(value)}</span>
+        <div key={key} className="flex items-start gap-2">
+          <span className="text-[10px] text-muted-foreground uppercase shrink-0">{key.replace(/_/g, ' ')}:</span>
+          <span className="text-xs text-foreground break-all">{typeof value === 'string' ? value : JSON.stringify(value)}</span>
         </div>
       ))}
     </div>
@@ -1008,21 +1170,32 @@ function ChannelsTeamsView({
     { name: 'Campaigns', team: 'Marketing', type: 'private', description: 'Campaign planning' },
   ]
 
-  // Extract dynamic data from chat messages
-  const dynamicTeams: any[] = []
-  const dynamicChannels: any[] = []
+  // Extract dynamic data from chat messages using flexible extraction
+  const dynamicTeams: ReturnType<typeof normalizeTeam>[] = []
+  const dynamicChannels: ReturnType<typeof normalizeChannel>[] = []
   chatMessages.forEach((msg) => {
     if (msg.role === 'assistant' && msg.data) {
-      if (Array.isArray(msg.data?.teams)) {
-        msg.data.teams.forEach((t: any) => {
-          if (!dynamicTeams.find((dt) => dt.name === t.name)) dynamicTeams.push(t)
-        })
-      }
-      if (Array.isArray(msg.data?.channels)) {
-        msg.data.channels.forEach((c: any) => {
-          if (!dynamicChannels.find((dc) => dc.name === c.name)) dynamicChannels.push(c)
-        })
-      }
+      const extracted = findArraysInData(msg.data)
+      extracted.teams.forEach((t: any) => {
+        const norm = normalizeTeam(t)
+        if (!dynamicTeams.find((dt) => dt.name === norm.name)) dynamicTeams.push(norm)
+      })
+      extracted.channels.forEach((c: any) => {
+        const norm = normalizeChannel(c)
+        if (!dynamicChannels.find((dc) => dc.name === norm.name)) dynamicChannels.push(norm)
+      })
+      // Check generic items for teams/channels shapes
+      extracted.generic.forEach((item: any) => {
+        if (item && typeof item === 'object') {
+          if (item.displayName && (item.visibility || item.isArchived !== undefined)) {
+            const norm = normalizeTeam(item)
+            if (!dynamicTeams.find((dt) => dt.name === norm.name)) dynamicTeams.push(norm)
+          } else if (item.displayName && (item.membershipType || item.channelType)) {
+            const norm = normalizeChannel(item)
+            if (!dynamicChannels.find((dc) => dc.name === norm.name)) dynamicChannels.push(norm)
+          }
+        }
+      })
     }
   })
 
@@ -1258,24 +1431,35 @@ function UsersView({
     { displayName: 'Eve Martinez', email: 'eve@company.com', role: 'Guest', department: 'External' },
   ]
 
-  // Extract dynamic users from chat messages
-  const dynamicUsers: any[] = []
+  // Extract dynamic users from chat messages using flexible extraction
+  const dynamicUsers: ReturnType<typeof normalizeUser>[] = []
   chatMessages.forEach((msg) => {
     if (msg.role === 'assistant' && msg.data) {
-      if (Array.isArray(msg.data?.members)) {
-        msg.data.members.forEach((m: any) => {
-          if (!dynamicUsers.find((du) => du.email === m.email)) dynamicUsers.push(m)
-        })
-      }
-      if (Array.isArray(msg.data?.users)) {
-        msg.data.users.forEach((u: any) => {
-          if (!dynamicUsers.find((du) => du.email === u.email)) dynamicUsers.push(u)
+      const extracted = findArraysInData(msg.data)
+      const allUsers = [...extracted.users, ...extracted.members]
+      allUsers.forEach((u: any) => {
+        const norm = normalizeUser(u)
+        if (norm.email && !dynamicUsers.find((du) => du.email === norm.email)) {
+          dynamicUsers.push(norm)
+        } else if (!norm.email && norm.displayName !== 'Unknown' && !dynamicUsers.find((du) => du.displayName === norm.displayName)) {
+          dynamicUsers.push(norm)
+        }
+      })
+      // Also check if the data itself looks like a user array (generic)
+      if (extracted.generic.length > 0) {
+        extracted.generic.forEach((item: any) => {
+          if (item && typeof item === 'object' && (item.displayName || item.email || item.userPrincipalName || item.mail)) {
+            const norm = normalizeUser(item)
+            if (!dynamicUsers.find((du) => du.email === norm.email && du.displayName === norm.displayName)) {
+              dynamicUsers.push(norm)
+            }
+          }
         })
       }
     }
   })
 
-  const displayUsers = sampleMode ? sampleUsers : dynamicUsers
+  const displayUsers = sampleMode ? sampleUsers.map(u => ({ ...u, id: u.email })) : dynamicUsers
   const filteredUsers = displayUsers.filter((u: any) => {
     const q = searchQuery.toLowerCase()
     return (
@@ -1414,15 +1598,15 @@ function MeetingsView({
     { subject: 'All Hands', date: '2026-03-05', time: '9:00 AM', attendees: 'team@co.com', join_url: '#', meeting_id: 'meet003' },
   ]
 
-  // Extract dynamic meetings from chat messages
+  // Extract dynamic meetings from chat messages using flexible extraction
   const dynamicMeetings: any[] = []
   chatMessages.forEach((msg) => {
     if (msg.role === 'assistant' && msg.data) {
-      if (msg.data?.meeting_id || msg.data?.subject) {
+      const extracted = findArraysInData(msg.data)
+      extracted.meetings.forEach((m: any) => dynamicMeetings.push(m))
+      // Also check if the data itself is a meeting
+      if (msg.data?.meeting_id || msg.data?.meetingId || msg.data?.subject || msg.data?.joinUrl || msg.data?.join_url) {
         dynamicMeetings.push(msg.data)
-      }
-      if (Array.isArray(msg.data?.meetings)) {
-        msg.data.meetings.forEach((m: any) => dynamicMeetings.push(m))
       }
     }
   })
@@ -1659,9 +1843,26 @@ export default function Page() {
 
           let parsedData: any = {}
           try {
-            parsedData = typeof dataStr === 'string' ? JSON.parse(dataStr) : (dataStr ?? {})
+            const rawParsed = typeof dataStr === 'string' ? JSON.parse(dataStr) : (dataStr ?? {})
+            parsedData = deepParseJSON(rawParsed)
           } catch {
-            parsedData = {}
+            // If data parsing fails, try to extract from responseText itself
+            try {
+              if (typeof dataStr === 'string' && dataStr.length > 0) {
+                parsedData = deepParseJSON(dataStr)
+              }
+            } catch {
+              parsedData = {}
+            }
+          }
+          // Also try to parse the response text if parsedData is empty
+          if (parsedData && typeof parsedData === 'object' && Object.keys(parsedData).length === 0) {
+            try {
+              const fromResponse = deepParseJSON(responseText)
+              if (fromResponse && typeof fromResponse === 'object') {
+                parsedData = fromResponse
+              }
+            } catch { /* ignore */ }
           }
 
           const assistantMsg: ChatMessage = {
