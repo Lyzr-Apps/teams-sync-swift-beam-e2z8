@@ -1,0 +1,20 @@
+{
+  "agent_name": "Meeting & Chat Agent",
+  "agent_id": "69a1bec894f34c9b935dc51c",
+  "description": "Handles meeting creation and chat management in Microsoft Teams.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "response": "string",
+    "action_performed": "string",
+    "data": "string",
+    "status": "string"
+  },
+  "example_response": {
+    "response": "Meeting 'Sprint Planning' created for March 1, 2026 at 10:00 AM.",
+    "action_performed": "created_meeting",
+    "data": "{\"meeting_id\": \"meet789\", \"subject\": \"Sprint Planning\", \"join_url\": \"https://teams.microsoft.com/...\"}",
+    "status": "success"
+  }
+}

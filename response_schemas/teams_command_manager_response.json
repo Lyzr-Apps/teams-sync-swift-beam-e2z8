@@ -1,0 +1,20 @@
+{
+  "agent_name": "Teams Command Manager",
+  "agent_id": "69a1bee23ab18859fbddcd1a",
+  "description": "Coordinates all Microsoft Teams operations by analyzing user intent and routing to the appropriate specialized sub-agent.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "response": "string",
+    "action_performed": "string",
+    "data": "string",
+    "status": "string"
+  },
+  "example_response": {
+    "response": "Successfully listed all 5 teams you have access to.",
+    "action_performed": "routed_to_user_team_agent",
+    "data": "{\"teams\": [{\"name\": \"Engineering\", \"id\": \"abc123\"}]}",
+    "status": "success"
+  }
+}

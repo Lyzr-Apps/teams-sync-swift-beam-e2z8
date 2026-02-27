@@ -1,0 +1,20 @@
+{
+  "agent_name": "Channel Management Agent",
+  "agent_id": "69a1bec7ddd8356cffb794ee",
+  "description": "Handles all channel operations in Microsoft Teams.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "response": "string",
+    "action_performed": "string",
+    "data": "string",
+    "status": "string"
+  },
+  "example_response": {
+    "response": "Found 3 channels in the Engineering team.",
+    "action_performed": "listed_channels",
+    "data": "{\"channels\": [{\"name\": \"General\", \"type\": \"standard\"}]}",
+    "status": "success"
+  }
+}

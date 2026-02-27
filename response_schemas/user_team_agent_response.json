@@ -1,0 +1,20 @@
+{
+  "agent_name": "User & Team Agent",
+  "agent_id": "69a1bec7943cd9a49e640927",
+  "description": "Handles user and team management in Microsoft Teams.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "response": "string",
+    "action_performed": "string",
+    "data": "string",
+    "status": "string"
+  },
+  "example_response": {
+    "response": "Successfully created team 'Project Alpha' with private visibility.",
+    "action_performed": "created_team",
+    "data": "{\"team_id\": \"team456\", \"name\": \"Project Alpha\", \"visibility\": \"private\"}",
+    "status": "success"
+  }
+}

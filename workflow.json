@@ -1,0 +1,127 @@
+{
+  "name": "Teams Command Center",
+  "description": "Manager-subagent workflow for Microsoft Teams operations. The Teams Command Manager coordinates 4 specialized sub-agents for messaging, channels, user/team management, and meetings/chats.",
+  "pattern": "manager-subagent",
+  "nodes": [
+    {
+      "id": "input_node",
+      "type": "Input",
+      "label": "User Query",
+      "nodeCategory": "input"
+    },
+    {
+      "id": "manager_agent",
+      "type": "Agent",
+      "label": "Teams Command Manager",
+      "nodeCategory": "agent",
+      "agent_id": "69a1bee23ab18859fbddcd1a",
+      "is_manager": true
+    },
+    {
+      "id": "messaging_agent",
+      "type": "Agent",
+      "label": "Messaging Agent",
+      "nodeCategory": "agent",
+      "agent_id": "69a1bec663cead3f400eb1f3",
+      "is_subagent": true
+    },
+    {
+      "id": "channel_agent",
+      "type": "Agent",
+      "label": "Channel Management Agent",
+      "nodeCategory": "agent",
+      "agent_id": "69a1bec7ddd8356cffb794ee",
+      "is_subagent": true
+    },
+    {
+      "id": "user_team_agent",
+      "type": "Agent",
+      "label": "User & Team Agent",
+      "nodeCategory": "agent",
+      "agent_id": "69a1bec7943cd9a49e640927",
+      "is_subagent": true
+    },
+    {
+      "id": "meeting_chat_agent",
+      "type": "Agent",
+      "label": "Meeting & Chat Agent",
+      "nodeCategory": "agent",
+      "agent_id": "69a1bec894f34c9b935dc51c",
+      "is_subagent": true
+    },
+    {
+      "id": "output_node",
+      "type": "Output",
+      "label": "Response Output",
+      "nodeCategory": "end"
+    }
+  ],
+  "edges": [
+    { "source": "input_node", "target": "manager_agent" },
+    { "source": "manager_agent", "target": "messaging_agent" },
+    { "source": "manager_agent", "target": "channel_agent" },
+    { "source": "manager_agent", "target": "user_team_agent" },
+    { "source": "manager_agent", "target": "meeting_chat_agent" },
+    { "source": "messaging_agent", "target": "output_node" },
+    { "source": "channel_agent", "target": "output_node" },
+    { "source": "user_team_agent", "target": "output_node" },
+    { "source": "meeting_chat_agent", "target": "output_node" }
+  ],
+  "agents": {
+    "teams_command_manager": {
+      "agent_id": "69a1bee23ab18859fbddcd1a",
+      "name": "Teams Command Manager",
+      "type": "manager",
+      "provider": "openai",
+      "model": "gpt-4.1",
+      "temperature": 0.3,
+      "top_p": 1,
+      "managed_agents": [
+        "69a1bec663cead3f400eb1f3",
+        "69a1bec7ddd8356cffb794ee",
+        "69a1bec7943cd9a49e640927",
+        "69a1bec894f34c9b935dc51c"
+      ]
+    },
+    "messaging_agent": {
+      "agent_id": "69a1bec663cead3f400eb1f3",
+      "name": "Messaging Agent",
+      "type": "sub-agent",
+      "provider": "openai",
+      "model": "gpt-4.1",
+      "temperature": 0.2,
+      "top_p": 1,
+      "tools": ["MICROSOFT_TEAMS"]
+    },
+    "channel_management_agent": {
+      "agent_id": "69a1bec7ddd8356cffb794ee",
+      "name": "Channel Management Agent",
+      "type": "sub-agent",
+      "provider": "openai",
+      "model": "gpt-4.1",
+      "temperature": 0.2,
+      "top_p": 1,
+      "tools": ["MICROSOFT_TEAMS"]
+    },
+    "user_team_agent": {
+      "agent_id": "69a1bec7943cd9a49e640927",
+      "name": "User & Team Agent",
+      "type": "sub-agent",
+      "provider": "openai",
+      "model": "gpt-4.1",
+      "temperature": 0.2,
+      "top_p": 1,
+      "tools": ["MICROSOFT_TEAMS"]
+    },
+    "meeting_chat_agent": {
+      "agent_id": "69a1bec894f34c9b935dc51c",
+      "name": "Meeting & Chat Agent",
+      "type": "sub-agent",
+      "provider": "openai",
+      "model": "gpt-4.1",
+      "temperature": 0.2,
+      "top_p": 1,
+      "tools": ["MICROSOFT_TEAMS"]
+    }
+  }
+}

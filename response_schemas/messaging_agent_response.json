@@ -1,0 +1,20 @@
+{
+  "agent_name": "Messaging Agent",
+  "agent_id": "69a1bec663cead3f400eb1f3",
+  "description": "Handles all message-related operations in Microsoft Teams.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "response": "string",
+    "action_performed": "string",
+    "data": "string",
+    "status": "string"
+  },
+  "example_response": {
+    "response": "Message sent successfully to #general channel.",
+    "action_performed": "sent_channel_message",
+    "data": "{\"message_id\": \"msg123\", \"channel\": \"general\"}",
+    "status": "success"
+  }
+}

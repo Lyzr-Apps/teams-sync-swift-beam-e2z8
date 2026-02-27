@@ -1,0 +1,58 @@
+{
+  "app_name": "Teams Command Center",
+  "pattern": "manager-subagent",
+  "created_at": "2026-02-27",
+  "agents": {
+    "teams_command_manager": {
+      "agent_id": "69a1bee23ab18859fbddcd1a",
+      "name": "Teams Command Manager",
+      "type": "manager",
+      "is_primary": true
+    },
+    "messaging_agent": {
+      "agent_id": "69a1bec663cead3f400eb1f3",
+      "name": "Messaging Agent",
+      "type": "sub-agent"
+    },
+    "channel_management_agent": {
+      "agent_id": "69a1bec7ddd8356cffb794ee",
+      "name": "Channel Management Agent",
+      "type": "sub-agent"
+    },
+    "user_team_agent": {
+      "agent_id": "69a1bec7943cd9a49e640927",
+      "name": "User & Team Agent",
+      "type": "sub-agent"
+    },
+    "meeting_chat_agent": {
+      "agent_id": "69a1bec894f34c9b935dc51c",
+      "name": "Meeting & Chat Agent",
+      "type": "sub-agent"
+    }
+  },
+  "agent_ids": [
+    "69a1bee23ab18859fbddcd1a",
+    "69a1bec663cead3f400eb1f3",
+    "69a1bec7ddd8356cffb794ee",
+    "69a1bec7943cd9a49e640927",
+    "69a1bec894f34c9b935dc51c"
+  ],
+  "primary_agent_id": "69a1bee23ab18859fbddcd1a",
+  "managed_agents_map": {
+    "69a1bee23ab18859fbddcd1a": [
+      "69a1bec663cead3f400eb1f3",
+      "69a1bec7ddd8356cffb794ee",
+      "69a1bec7943cd9a49e640927",
+      "69a1bec894f34c9b935dc51c"
+    ]
+  },
+  "tools_used": ["MICROSOFT_TEAMS"],
+  "tool_source": "composio",
+  "capabilities": {
+    "image_output": false,
+    "voice": false,
+    "file_output": false,
+    "knowledge_base": false,
+    "scheduler": false
+  }
+}
